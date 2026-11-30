@@ -14,11 +14,11 @@ public static class ClaudeDefaults
 
 // ── Anthropic API shapes ────────────────────────────────────────────────────
 
-file record AnthropicMessage(
+internal record AnthropicMessage(
     [property: JsonPropertyName("role")] string Role,
     [property: JsonPropertyName("content")] string Content);
 
-file class AnthropicRequest
+internal class AnthropicRequest
 {
     [JsonPropertyName("model")]    public string Model     { get; set; } = ClaudeDefaults.Model;
     [JsonPropertyName("max_tokens")] public int MaxTokens { get; set; } = 1024;
@@ -26,20 +26,20 @@ file class AnthropicRequest
     [JsonPropertyName("messages")] public List<AnthropicMessage> Messages { get; set; } = new();
 }
 
-file class AnthropicResponse
+internal class AnthropicResponse
 {
     [JsonPropertyName("content")]    public List<ContentBlock> Content    { get; set; } = new();
     [JsonPropertyName("usage")]      public Usage Usage                   { get; set; } = new();
     [JsonPropertyName("stop_reason")] public string StopReason            { get; set; } = string.Empty;
 }
 
-file class ContentBlock
+internal class ContentBlock
 {
     [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
     [JsonPropertyName("text")] public string Text { get; set; } = string.Empty;
 }
 
-file class Usage
+internal class Usage
 {
     [JsonPropertyName("input_tokens")]  public int InputTokens  { get; set; }
     [JsonPropertyName("output_tokens")] public int OutputTokens { get; set; }
@@ -145,14 +145,14 @@ public class ClaudeService
     {
         var labels = string.Join(", ", req.Labels);
         var prompt =
-            $"""
-            Classify the following text into exactly ONE of these labels: {labels}.
+            $$"""
+            Classify the following text into exactly ONE of these labels: {{labels}}.
 
             Text:
-            {req.Text}
+            {{req.Text}}
 
             Respond with valid JSON only — no markdown, no explanation outside JSON:
-            {{"label": "<chosen label>", "reasoning": "<one sentence why>"}}
+            {"label": "<chosen label>", "reasoning": "<one sentence why>"}
             """;
 
         var request = new AnthropicRequest
