@@ -6,6 +6,12 @@ using ClaudeApiDemo.Models;
 
 namespace ClaudeApiDemo.Services;
 
+/// <summary>Single place to change the default Claude model.</summary>
+public static class ClaudeDefaults
+{
+    public const string Model = "claude-sonnet-5-5";
+}
+
 // ── Anthropic API shapes ────────────────────────────────────────────────────
 
 file record AnthropicMessage(
@@ -14,7 +20,7 @@ file record AnthropicMessage(
 
 file class AnthropicRequest
 {
-    [JsonPropertyName("model")]    public string Model     { get; set; } = "claude-sonnet-4-20250514";
+    [JsonPropertyName("model")]    public string Model     { get; set; } = ClaudeDefaults.Model;
     [JsonPropertyName("max_tokens")] public int MaxTokens { get; set; } = 1024;
     [JsonPropertyName("system")]   public string? System  { get; set; }
     [JsonPropertyName("messages")] public List<AnthropicMessage> Messages { get; set; } = new();

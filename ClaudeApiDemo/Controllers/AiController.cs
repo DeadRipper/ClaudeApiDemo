@@ -111,7 +111,7 @@ public class AiController : ControllerBase
         {
             status  = "ok",
             apiKey  = hasKey ? "configured" : "MISSING",
-            model   = "claude-sonnet-4-20250514",
+            model   = ClaudeDefaults.Model,
             version = "1.0.0",
         });
     }
