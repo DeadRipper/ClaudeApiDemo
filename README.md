@@ -1,6 +1,8 @@
 # Claude AI Demo — ASP.NET Core Web API
 
-A minimal but production-shaped ASP.NET Core 8 REST API that integrates
+[![CI](https://github.com/DeadRipper/ClaudeApiDemo/actions/workflows/ci.yml/badge.svg)](https://github.com/DeadRipper/ClaudeApiDemo/actions/workflows/ci.yml)
+
+A production-shaped ASP.NET Core 10 REST API that integrates
 with the **Anthropic Claude API**. No third-party SDK required — just
 `HttpClient` and the standard Anthropic REST endpoint.
 
