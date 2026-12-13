@@ -1,3 +1,4 @@
+using ClaudeApiDemo.Options;
 using ClaudeApiDemo.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,8 +22,12 @@ builder.Services.AddSwaggerGen(c =>
         c.IncludeXmlComments(xmlPath);
 });
 
-// Register ClaudeService with its own HttpClient
-builder.Services.AddHttpClient<ClaudeService>();
+// Get the LLM options from configuration and register them
+builder.Services.Configure<LlmOptions>(builder.Configuration.GetSection("Llm"));
+// Register ClaudeProvider with its own HttpClient
+builder.Services.AddHttpClient<ClaudeProvider>();
+// Register OpenAiProvider with its own HttpClient
+builder.Services.AddHttpClient<OpenAiProvider>();
 
 // ── App ───────────────────────────────────────────────────────────────────────
 

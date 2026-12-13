@@ -5,14 +5,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace ClaudeApiDemo.Controllers;
 
 [ApiController]
-[Route("api/ai")]
+[Route("api/[controller]")]
 [Produces("application/json")]
-public class AiController : ControllerBase
+public class ClaudeController : ControllerBase
 {
-    private readonly ClaudeService _claude;
-    private readonly ILogger<AiController> _logger;
+    private readonly ClaudeProvider _claude;
+    private readonly ILogger<ClaudeController> _logger;
 
-    public AiController(ClaudeService claude, ILogger<AiController> logger)
+    public ClaudeController(ClaudeProvider claude, ILogger<ClaudeController> logger)
     {
         _claude = claude;
         _logger = logger;
@@ -97,22 +97,5 @@ public class AiController : ControllerBase
 
         var result = await _claude.ClassifyAsync(request, ct);
         return Ok(result);
-    }
-
-    // ── GET /api/ai/health ───────────────────────────────────────────────────
-
-    /// <summary>Quick health check — confirms the API key is configured.</summary>
-    [HttpGet("health")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public IActionResult Health([FromServices] IConfiguration config)
-    {
-        var hasKey = !string.IsNullOrEmpty(config["Anthropic:ApiKey"]);
-        return Ok(new
-        {
-            status  = "ok",
-            apiKey  = hasKey ? "configured" : "MISSING",
-            model   = ClaudeDefaults.Model,
-            version = "1.0.0",
-        });
     }
 }
