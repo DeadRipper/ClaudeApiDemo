@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ClaudeApiDemo.Models;
 using ClaudeApiDemo.Options;
+using Microsoft.Extensions.Options;
 
 namespace ClaudeApiDemo.Services;
 
@@ -47,20 +48,20 @@ public class ClaudeProvider
         DefaultIgnoreCondition      = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public ClaudeProvider(HttpClient http, LlmOptions llmOptions, ProviderOptions providerOptions, ILogger<ClaudeProvider> logger)
+    public ClaudeProvider(HttpClient http, IOptions<LlmOptions> llmOptions, ILogger<ClaudeProvider> logger)
     {
         _http   = http;
         _logger = logger;
 
-        var apiKey = llmOptions.Providers["Anthropic"].ApiKey
-            ?? throw new InvalidOperationException("Anthropic:ApiKey is not configured.");
+        if (!llmOptions.Value.Providers.TryGetValue("Claude", out var cfg) || string.IsNullOrWhiteSpace(cfg.ApiKey))
+            throw new InvalidOperationException("Llm:Providers:Claude:ApiKey is not configured.");
+        _providerOptions = cfg;
 
         _http.BaseAddress = new Uri("https://api.anthropic.com/");
-        _http.DefaultRequestHeaders.Add("x-api-key", apiKey);
+        _http.DefaultRequestHeaders.Add("x-api-key", _providerOptions.ApiKey);
         _http.DefaultRequestHeaders.Add("anthropic-version", "2023-06-01");
         _http.DefaultRequestHeaders.Accept.Add(
             new MediaTypeWithQualityHeaderValue("application/json"));
-        _providerOptions = providerOptions;
     }
 
     // ── Core helper ──────────────────────────────────────────────────────────

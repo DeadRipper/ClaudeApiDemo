@@ -1,5 +1,6 @@
 ﻿using ClaudeApiDemo.Models;
 using ClaudeApiDemo.Options;
+using Microsoft.Extensions.Options;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -76,20 +77,23 @@ namespace ClaudeApiDemo.Services
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         };
 
-        public OpenAiProvider(HttpClient http, LlmOptions llmOptions, ProviderOptions providerOptions, ILogger<OpenAiProvider> logger)
+        public OpenAiProvider(HttpClient http, IOptions<LlmOptions> llmOptions, ILogger<OpenAiProvider> logger)
         {
+            if (!llmOptions.Value.Providers.TryGetValue("OpenAi", out var cfg) || string.IsNullOrWhiteSpace(cfg.ApiKey))
+                throw new InvalidOperationException("Llm:Providers:OpenAi:ApiKey is not configured.");
+            _providerOptions = cfg;
+
             _http = http;
             _logger = logger;
             // Set the base address for the OpenAI API
             _http.BaseAddress = new Uri("https://api.openai.com/v1/");
             // Add the API key to the default request headers
-            var apiKey = llmOptions.Providers["OpenAi"].ApiKey;
+            var apiKey = _providerOptions.ApiKey;
             if (string.IsNullOrEmpty(apiKey))
             {
                 throw new InvalidOperationException("OpenAI API key is not configured.");
             }
             _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
-            _providerOptions = providerOptions;
         }
 
         public async Task<string> GetChatCompletionAsync(string question)
