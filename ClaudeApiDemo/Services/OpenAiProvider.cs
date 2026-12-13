@@ -1,4 +1,5 @@
 ﻿using ClaudeApiDemo.Models;
+using ClaudeApiDemo.Models.OpenAiModel;
 using ClaudeApiDemo.Options;
 using Microsoft.Extensions.Options;
 using System.Text;
@@ -7,71 +8,6 @@ using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Services
 {
-    public class ChatCompletionRequest
-    {
-        [JsonPropertyName("model")]
-        public string Model { get; set; }
-        [JsonPropertyName("messages")]
-        public List<Message> Messages { get; set; }
-        [JsonPropertyName("max_tokens")]
-        public int MaxTokens { get; set; }
-
-    }
-
-    public class Choice
-    {
-        [JsonPropertyName("index")]
-        public int Index { get; set; }
-
-        [JsonPropertyName("message")]
-        public Message Message { get; set; }
-
-        [JsonPropertyName("logprobs")]
-        public object Logprobs { get; set; }
-
-        [JsonPropertyName("finish_reason")]
-        public string FinishReason { get; set; }
-    }
-
-    public class Message
-    {
-        [JsonPropertyName("role")]
-        public string Role { get; set; }
-
-        [JsonPropertyName("content")]
-        public string Content { get; set; }
-    }
-
-    public class ChatCompletionResponse
-    {
-        [JsonPropertyName("id")]
-        public string Id { get; set; }
-
-        [JsonPropertyName("object")]
-        public string Object { get; set; }
-
-        [JsonPropertyName("created")]
-        public int Created { get; set; }
-
-        [JsonPropertyName("model")]
-        public string Model { get; set; }
-
-        [JsonPropertyName("choices")]
-        public List<Choice> Choices { get; set; }
-
-        [JsonPropertyName("usage")]
-        public OpenAiUsage Usage { get; set; }
-
-        [JsonPropertyName("system_fingerprint")]
-        public object SystemFingerprint { get; set; }
-    }
-
-    public class OpenAiUsage
-    {
-        [JsonPropertyName("prompt_tokens")] public int PromptTokens { get; set; }
-        [JsonPropertyName("completion_tokens")] public int CompletionTokens { get; set; }
-    }
-
     public class OpenAiProvider
     {
         private readonly ProviderOptions _providerOptions;
@@ -99,12 +35,12 @@ namespace ClaudeApiDemo.Services
 
         public async Task<string> GetChatCompletionAsync(string question)
         {
-            ChatCompletionRequest completionRequest = new()
+            OpenAiChatCompletionRequest completionRequest = new()
             {
                 Model = _providerOptions.Model,
                 MaxTokens = 1000,
                 Messages = [
-                    new Message()
+                    new OpenAiMessage()
                     {
                         Role = "user",
                         Content = question
@@ -120,7 +56,7 @@ namespace ClaudeApiDemo.Services
             using HttpResponseMessage? httpResponse = await _http.SendAsync(httpReq);
             httpResponse.EnsureSuccessStatusCode();
 
-            var completionResponse = httpResponse.IsSuccessStatusCode ? JsonSerializer.Deserialize<ChatCompletionResponse>(await httpResponse.Content.ReadAsStringAsync()) : null;
+            var completionResponse = httpResponse.IsSuccessStatusCode ? JsonSerializer.Deserialize<OpenAiChatCompletionResponse>(await httpResponse.Content.ReadAsStringAsync()) : null;
 
             return completionResponse.Choices?[0]?.Message?.Content;
 
