@@ -60,10 +60,16 @@ namespace ClaudeApiDemo.Services
         public List<Choice> Choices { get; set; }
 
         [JsonPropertyName("usage")]
-        public Usage Usage { get; set; }
+        public OpenAiUsage Usage { get; set; }
 
         [JsonPropertyName("system_fingerprint")]
         public object SystemFingerprint { get; set; }
+    }
+
+    public class OpenAiUsage
+    {
+        [JsonPropertyName("prompt_tokens")] public int PromptTokens { get; set; }
+        [JsonPropertyName("completion_tokens")] public int CompletionTokens { get; set; }
     }
 
     public class OpenAiProvider
@@ -88,12 +94,7 @@ namespace ClaudeApiDemo.Services
             // Set the base address for the OpenAI API
             _http.BaseAddress = new Uri("https://api.openai.com/v1/");
             // Add the API key to the default request headers
-            var apiKey = _providerOptions.ApiKey;
-            if (string.IsNullOrEmpty(apiKey))
-            {
-                throw new InvalidOperationException("OpenAI API key is not configured.");
-            }
-            _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+            _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _providerOptions.ApiKey);
         }
 
         public async Task<string> GetChatCompletionAsync(string question)

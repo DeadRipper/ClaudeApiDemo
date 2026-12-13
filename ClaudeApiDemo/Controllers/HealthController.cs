@@ -30,7 +30,7 @@ namespace ClaudeApiDemo.Controllers
                         configured = !string.IsNullOrWhiteSpace(p.Value.ApiKey),
                         model = p.Value.Model
                     }),
-                version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "Unknown",
+                version = typeof(HealthController).Assembly.GetName().Version?.ToString() ?? "unknown"
             });
         }
     }

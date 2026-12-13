@@ -23,7 +23,11 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // Get the LLM options from configuration and register them
-builder.Services.Configure<LlmOptions>(builder.Configuration.GetSection("Llm"));
+builder.Services.AddOptions<LlmOptions>()
+    .Bind(builder.Configuration.GetSection("Llm"))
+    .Validate(o => o.Providers.Values.All(p => !string.IsNullOrWhiteSpace(p.Model)),
+              "Every Llm provider must have a Model")
+    .ValidateOnStart();
 // Register ClaudeProvider with its own HttpClient
 builder.Services.AddHttpClient<ClaudeProvider>();
 // Register OpenAiProvider with its own HttpClient

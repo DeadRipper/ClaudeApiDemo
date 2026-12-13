@@ -25,7 +25,7 @@ internal class AnthropicRequest
 internal class AnthropicResponse
 {
     [JsonPropertyName("content")]    public List<ContentBlock> Content    { get; set; } = new();
-    [JsonPropertyName("usage")]      public Usage Usage                   { get; set; } = new();
+    [JsonPropertyName("usage")]      public ClaudeUsage Usage                   { get; set; } = new();
     [JsonPropertyName("stop_reason")] public string StopReason            { get; set; } = string.Empty;
 }
 
@@ -33,6 +33,12 @@ internal class ContentBlock
 {
     [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
     [JsonPropertyName("text")] public string Text { get; set; } = string.Empty;
+}
+
+public class ClaudeUsage
+{
+    [JsonPropertyName("input_tokens")] public int InputTokens { get; set; }
+    [JsonPropertyName("output_tokens")] public int OutputTokens { get; set; }
 }
 
 // ── Service ─────────────────────────────────────────────────────────────────
