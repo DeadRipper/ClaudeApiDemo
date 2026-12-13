@@ -60,7 +60,7 @@ namespace ClaudeApiDemo.Services
         public List<Choice> Choices { get; set; }
 
         [JsonPropertyName("usage")]
-        internal Usage Usage { get; set; }
+        public Usage Usage { get; set; }
 
         [JsonPropertyName("system_fingerprint")]
         public object SystemFingerprint { get; set; }
@@ -103,13 +103,11 @@ namespace ClaudeApiDemo.Services
                 Model = _providerOptions.Model,
                 MaxTokens = 1000,
                 Messages = [
-                                new Message()
-                                {
-                                    Role = "user",
-                                    Content = question,
-
-                                }
-                            ]
+                    new Message()
+                    {
+                        Role = "user",
+                        Content = question
+                    }]
             };
 
 

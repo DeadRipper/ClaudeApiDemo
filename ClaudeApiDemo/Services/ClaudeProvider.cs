@@ -25,7 +25,7 @@ internal class AnthropicRequest
 internal class AnthropicResponse
 {
     [JsonPropertyName("content")]    public List<ContentBlock> Content    { get; set; } = new();
-    [JsonPropertyName("usage")]      internal Usage Usage                   { get; set; } = new();
+    [JsonPropertyName("usage")]      public Usage Usage                   { get; set; } = new();
     [JsonPropertyName("stop_reason")] public string StopReason            { get; set; } = string.Empty;
 }
 

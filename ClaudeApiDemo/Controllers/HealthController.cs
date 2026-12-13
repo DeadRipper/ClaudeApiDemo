@@ -4,6 +4,7 @@ using ClaudeApiDemo.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using System.Reflection;
 
 namespace ClaudeApiDemo.Controllers
 {
@@ -17,13 +18,19 @@ namespace ClaudeApiDemo.Controllers
         [ProducesResponseType(StatusCodes.Status200OK)]
         public IActionResult IsAlive([FromServices] IOptions<LlmOptions> options)
         {
-            var hasKey = !string.IsNullOrEmpty(options.Value.Providers["Claude"].ApiKey) || !string.IsNullOrEmpty(options.Value.Providers["OpenAi"].ApiKey);
+            var o = options.Value;
             return Ok(new
             {
                 status = "ok",
-                apiKey = hasKey ? "configured" : "MISSING",
-                model = options.Value.Providers["Claude"].Model ?? options.Value.Providers["OpenAi"].Model,
-                version = "1.0.0",
+                defaultProvider = o.DefaultProvider,
+                providers = o.Providers.ToDictionary(
+                    p => p.Key,
+                    p => new
+                    {
+                        configured = !string.IsNullOrWhiteSpace(p.Value.ApiKey),
+                        model = p.Value.Model
+                    }),
+                version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "Unknown",
             });
         }
     }
