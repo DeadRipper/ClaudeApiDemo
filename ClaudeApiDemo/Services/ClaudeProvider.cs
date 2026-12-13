@@ -3,14 +3,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ClaudeApiDemo.Models;
+using ClaudeApiDemo.Options;
 
 namespace ClaudeApiDemo.Services;
-
-/// <summary>Single place to change the default Claude model.</summary>
-public static class ClaudeDefaults
-{
-    public const string Model = "claude-sonnet-5-5";
-}
 
 // ── Anthropic API shapes ────────────────────────────────────────────────────
 
@@ -20,7 +15,7 @@ internal record AnthropicMessage(
 
 internal class AnthropicRequest
 {
-    [JsonPropertyName("model")]    public string Model     { get; set; } = ClaudeDefaults.Model;
+    [JsonPropertyName("model")]    public string Model     { get; set; } = string.Empty;
     [JsonPropertyName("max_tokens")] public int MaxTokens { get; set; } = 1024;
     [JsonPropertyName("system")]   public string? System  { get; set; }
     [JsonPropertyName("messages")] public List<AnthropicMessage> Messages { get; set; } = new();
@@ -29,7 +24,7 @@ internal class AnthropicRequest
 internal class AnthropicResponse
 {
     [JsonPropertyName("content")]    public List<ContentBlock> Content    { get; set; } = new();
-    [JsonPropertyName("usage")]      public Usage Usage                   { get; set; } = new();
+    [JsonPropertyName("usage")]      internal Usage Usage                   { get; set; } = new();
     [JsonPropertyName("stop_reason")] public string StopReason            { get; set; } = string.Empty;
 }
 
@@ -39,30 +34,25 @@ internal class ContentBlock
     [JsonPropertyName("text")] public string Text { get; set; } = string.Empty;
 }
 
-internal class Usage
-{
-    [JsonPropertyName("input_tokens")]  public int InputTokens  { get; set; }
-    [JsonPropertyName("output_tokens")] public int OutputTokens { get; set; }
-}
-
 // ── Service ─────────────────────────────────────────────────────────────────
 
-public class ClaudeService
+public class ClaudeProvider
 {
+    private readonly ProviderOptions _providerOptions;
     private readonly HttpClient _http;
-    private readonly ILogger<ClaudeService> _logger;
+    private readonly ILogger<ClaudeProvider> _logger;
     private static readonly JsonSerializerOptions _json = new()
     {
         PropertyNamingPolicy        = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition      = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public ClaudeService(HttpClient http, IConfiguration config, ILogger<ClaudeService> logger)
+    public ClaudeProvider(HttpClient http, LlmOptions llmOptions, ProviderOptions providerOptions, ILogger<ClaudeProvider> logger)
     {
         _http   = http;
         _logger = logger;
 
-        var apiKey = config["Anthropic:ApiKey"]
+        var apiKey = llmOptions.Providers["Anthropic"].ApiKey
             ?? throw new InvalidOperationException("Anthropic:ApiKey is not configured.");
 
         _http.BaseAddress = new Uri("https://api.anthropic.com/");
@@ -70,6 +60,7 @@ public class ClaudeService
         _http.DefaultRequestHeaders.Add("anthropic-version", "2023-06-01");
         _http.DefaultRequestHeaders.Accept.Add(
             new MediaTypeWithQualityHeaderValue("application/json"));
+        _providerOptions = providerOptions;
     }
 
     // ── Core helper ──────────────────────────────────────────────────────────
@@ -78,6 +69,7 @@ public class ClaudeService
         AnthropicRequest request,
         CancellationToken ct = default)
     {
+        request.Model = _providerOptions.Model;
         var body    = JsonSerializer.Serialize(request, _json);
         var content = new StringContent(body, Encoding.UTF8, "application/json");
 
