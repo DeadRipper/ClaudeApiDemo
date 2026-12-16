@@ -1,9 +1,10 @@
-﻿using ClaudeApiDemo.Services;
+﻿using ClaudeApiDemo.Models.LlmModel.ChatModel;
+using ClaudeApiDemo.Services;
 using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Models.ClaudeModel
 {
-    internal class ClaudeRequest
+    internal class ClaudeRequest : LlmChatRequest
     {
         [JsonPropertyName("model")] 
         public string Model { get; set; } = string.Empty;

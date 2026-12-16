@@ -2,7 +2,7 @@
 
 namespace ClaudeApiDemo.Models.OpenAiModel
 {
-    internal class OpenAiUsage
+    public class OpenAiUsage
     {
         [JsonPropertyName("prompt_tokens")] 
         public int PromptTokens { get; set; }

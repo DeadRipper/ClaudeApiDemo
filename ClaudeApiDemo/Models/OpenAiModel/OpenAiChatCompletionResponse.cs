@@ -1,9 +1,10 @@
-﻿using ClaudeApiDemo.Services;
+﻿using ClaudeApiDemo.Models.LlmModel;
+using ClaudeApiDemo.Services;
 using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Models.OpenAiModel
 {
-    internal class OpenAiChatCompletionResponse
+    public class OpenAiChatCompletionResponse : LlmResponse
     {
         [JsonPropertyName("id")]
         public string Id { get; set; }

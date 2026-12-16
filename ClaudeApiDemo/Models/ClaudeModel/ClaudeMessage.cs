@@ -2,7 +2,7 @@
 
 namespace ClaudeApiDemo.Models.ClaudeModel
 {
-    internal record ClaudeMessage(
+    public record ClaudeMessage(
     [property: JsonPropertyName("role")] string Role,
     [property: JsonPropertyName("content")] string Content);
 }

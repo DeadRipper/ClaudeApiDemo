@@ -34,39 +34,39 @@ public class ClaudeController : ControllerBase
     /// }
     /// </code>
     /// </remarks>
-    [HttpPost("chat")]
-    [ProducesResponseType(typeof(ChatResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Chat(
-        [FromBody] ChatRequest request,
-        CancellationToken ct)
-    {
-        if (request.Messages is not { Count: > 0 })
-            return BadRequest("At least one message is required.");
+    //[HttpPost("chat")]
+    //[ProducesResponseType(typeof(ChatResponse), StatusCodes.Status200OK)]
+    //[ProducesResponseType(StatusCodes.Status400BadRequest)]
+    //public async Task<IActionResult> Chat(
+    //    [FromBody] ChatRequest request,
+    //    CancellationToken ct)
+    //{
+    //    if (request.Messages is not { Count: > 0 })
+    //        return BadRequest("At least one message is required.");
 
-        _logger.LogInformation("Chat request: {Count} messages", request.Messages.Count);
-        var result = await _claude.ChatAsync(request, ct);
-        return Ok(result);
-    }
+    //    _logger.LogInformation("Chat request: {Count} messages", request.Messages.Count);
+    //    var result = await _claude.ChatAsync(request, ct);
+    //    return Ok(result);
+    //}
 
     // ── POST /api/ai/summarize ───────────────────────────────────────────────
 
     /// <summary>
     /// Summarize a block of text. Style can be "Brief", "Detailed", or "Bullet points".
     /// </summary>
-    [HttpPost("summarize")]
-    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Summarize(
-        [FromBody] SummarizeRequest request,
-        CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(request.Text))
-            return BadRequest("Text is required.");
+    //[HttpPost("summarize")]
+    //[ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+    //[ProducesResponseType(StatusCodes.Status400BadRequest)]
+    //public async Task<IActionResult> Summarize(
+    //    [FromBody] SummarizeRequest request,
+    //    CancellationToken ct)
+    //{
+    //    if (string.IsNullOrWhiteSpace(request.Text))
+    //        return BadRequest("Text is required.");
 
-        var summary = await _claude.SummarizeAsync(request, ct);
-        return Ok(new { summary });
-    }
+    //    var summary = await _claude.SummarizeAsync(request, ct);
+    //    return Ok(new { summary });
+    //}
 
     // ── POST /api/ai/classify ────────────────────────────────────────────────
 
@@ -82,20 +82,20 @@ public class ClaudeController : ControllerBase
     /// }
     /// </code>
     /// </remarks>
-    [HttpPost("classify")]
-    [ProducesResponseType(typeof(ClassifyResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Classify(
-        [FromBody] ClassifyRequest request,
-        CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(request.Text))
-            return BadRequest("Text is required.");
+    //[HttpPost("classify")]
+    //[ProducesResponseType(typeof(ClassifyResponse), StatusCodes.Status200OK)]
+    //[ProducesResponseType(StatusCodes.Status400BadRequest)]
+    //public async Task<IActionResult> Classify(
+    //    [FromBody] ClassifyRequest request,
+    //    CancellationToken ct)
+    //{
+    //    if (string.IsNullOrWhiteSpace(request.Text))
+    //        return BadRequest("Text is required.");
 
-        if (request.Labels is not { Count: > 1 })
-            return BadRequest("At least two labels are required.");
+    //    if (request.Labels is not { Count: > 1 })
+    //        return BadRequest("At least two labels are required.");
 
-        var result = await _claude.ClassifyAsync(request, ct);
-        return Ok(result);
-    }
+    //    var result = await _claude.ClassifyAsync(request, ct);
+    //    return Ok(result);
+    //}
 }

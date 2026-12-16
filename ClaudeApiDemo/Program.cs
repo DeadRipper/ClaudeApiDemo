@@ -1,3 +1,4 @@
+using ClaudeApiDemo.LlmManager;
 using ClaudeApiDemo.Options;
 using ClaudeApiDemo.Services;
 
@@ -28,10 +29,18 @@ builder.Services.AddOptions<LlmOptions>()
     .Validate(o => o.Providers.Values.All(p => !string.IsNullOrWhiteSpace(p.Model)),
               "Every Llm provider must have a Model")
     .ValidateOnStart();
+
 // Register ClaudeProvider with its own HttpClient
 builder.Services.AddHttpClient<ClaudeProvider>();
 // Register OpenAiProvider with its own HttpClient
 builder.Services.AddHttpClient<OpenAiProvider>();
+
+builder.Services.AddKeyedTransient<ILlmProvider>("Claude",
+    (sp, _) => sp.GetRequiredService<ClaudeProvider>());
+builder.Services.AddKeyedTransient<ILlmProvider>("OpenAI",
+    (sp, _) => sp.GetRequiredService<OpenAiProvider>());
+
+builder.Services.AddScoped<ILlmProviderResolver, LlmProviderResolver>();
 
 // ── App ───────────────────────────────────────────────────────────────────────
 

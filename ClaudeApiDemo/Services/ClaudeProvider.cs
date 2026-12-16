@@ -2,14 +2,19 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ClaudeApiDemo.LlmManager;
 using ClaudeApiDemo.Models;
 using ClaudeApiDemo.Models.ClaudeModel;
+using ClaudeApiDemo.Models.LlmModel;
+using ClaudeApiDemo.Models.LlmModel.ChatModel;
+using ClaudeApiDemo.Models.LlmModel.ClassifyModel;
+using ClaudeApiDemo.Models.LlmModel.SummarizeModel;
 using ClaudeApiDemo.Options;
 using Microsoft.Extensions.Options;
 
 namespace ClaudeApiDemo.Services;
 
-public class ClaudeProvider
+public class ClaudeProvider : ILlmProvider
 {
     private readonly ProviderOptions _providerOptions;
     private readonly HttpClient _http;
@@ -36,77 +41,52 @@ public class ClaudeProvider
             new MediaTypeWithQualityHeaderValue("application/json"));
     }
 
-    // ── Core helper ──────────────────────────────────────────────────────────
-
-    private async Task<ClaudeResponse> SendAsync(
-        ClaudeRequest request,
-        CancellationToken ct = default)
+    public async Task<LlmChatResponse> ChatAsync(LlmChatRequest request, CancellationToken ct)
     {
-        request.Model = _providerOptions.Model;
-        var body    = JsonSerializer.Serialize(request, _json);
-        var content = new StringContent(body, Encoding.UTF8, "application/json");
-
-        _logger.LogDebug("→ Anthropic: {Body}", body);
-
-        var response = await _http.PostAsync("v1/messages", content, ct);
-
-        var raw = await response.Content.ReadAsStringAsync(ct);
-        _logger.LogDebug("← Anthropic ({Status}): {Raw}", response.StatusCode, raw);
-
-        response.EnsureSuccessStatusCode();
-
-        return JsonSerializer.Deserialize<ClaudeResponse>(raw, _json)
-               ?? throw new InvalidOperationException("Empty response from Anthropic API.");
-    }
-
-    // ── Public methods ───────────────────────────────────────────────────────
-
-    /// <summary>Multi-turn chat with optional system prompt.</summary>
-    public async Task<ChatResponse> ChatAsync(ChatRequest req, CancellationToken ct = default)
-    {
-        var request = new ClaudeRequest
+        var cluadeRequest = new ClaudeRequest
         {
-            MaxTokens = req.MaxTokens,
-            System    = req.SystemPrompt,
-            Messages  = req.Messages
+            MaxTokens = request.MaxTokens,
+            System = request.System,
+            Messages = request.Messages
                 .Select(m => new ClaudeMessage(m.Role, m.Content))
-                .ToList(),
+                .ToList() ?? new List<ClaudeMessage>(),
         };
 
-        var result = await SendAsync(request, ct);
-        var text   = result.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty;
+        var result = await SendAsync(cluadeRequest, ct);
+        var text = result.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty;
 
-        return new ChatResponse
+        return new LlmChatResponse
         {
-            Reply        = text,
-            InputTokens  = result.Usage.InputTokens,
+            Reply = text,
+            InputTokens = result.Usage.InputTokens,
             OutputTokens = result.Usage.OutputTokens,
-            StopReason   = result.StopReason,
+            StopReason = result.StopReason,
         };
     }
 
-    /// <summary>Summarize arbitrary text with a chosen style.</summary>
-    public async Task<string> SummarizeAsync(SummarizeRequest req, CancellationToken ct = default)
+    public async Task<LlmSummarizeResponse> SummarizeAsync(LlmSummarizeRequest req, CancellationToken ct)
     {
         var styleGuide = req.Style.ToLower() switch
         {
-            "detailed"      => "Write a detailed, multi-paragraph summary.",
+            "detailed" => "Write a detailed, multi-paragraph summary.",
             "bullet points" => "Summarize using concise bullet points.",
-            _               => "Write a brief 2-3 sentence summary.",
+            _ => "Write a brief 2-3 sentence summary.",
         };
 
         var request = new ClaudeRequest
         {
-            System   = $"You are a summarization assistant. {styleGuide} Return only the summary, no preamble.",
+            System = $"You are a summarization assistant. {styleGuide} Return only the summary, no preamble.",
             Messages = [new("user", req.Text)],
         };
 
         var result = await SendAsync(request, ct);
-        return result.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty;
+        return new LlmSummarizeResponse
+        {
+            Summary = result.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty
+        };
     }
 
-    /// <summary>Zero-shot text classification.</summary>
-    public async Task<ClassifyResponse> ClassifyAsync(ClassifyRequest req, CancellationToken ct = default)
+    public async Task<LlmClassifyResponse> ClassifyAsync(LlmClassifyRequest req, CancellationToken ct)
     {
         var labels = string.Join(", ", req.Labels);
         var prompt =
@@ -122,19 +102,38 @@ public class ClaudeProvider
 
         var request = new ClaudeRequest
         {
-            System   = "You are a text classification assistant. Output only valid JSON.",
+            System = "You are a text classification assistant. Output only valid JSON.",
             Messages = [new("user", prompt)],
         };
 
         var result = await SendAsync(request, ct);
-        var raw    = result.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? "{}";
+        var raw = result.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? "{}";
 
         // Strip accidental markdown fences
         raw = raw.Trim().TrimStart('`').TrimEnd('`');
         if (raw.StartsWith("json", StringComparison.OrdinalIgnoreCase))
             raw = raw[4..].TrimStart();
 
-        return JsonSerializer.Deserialize<ClassifyResponse>(raw, _json)
-               ?? new ClassifyResponse { Label = "unknown" };
+        return JsonSerializer.Deserialize<LlmClassifyResponse>(raw, _json)
+               ?? new LlmClassifyResponse { Label = "unknown" };
+    }
+
+    private async Task<ClaudeResponse> SendAsync(ClaudeRequest request, CancellationToken ct = default)
+    {
+        request.Model = _providerOptions.Model;
+        var body = JsonSerializer.Serialize(request, _json);
+        var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        _logger.LogDebug("→ Anthropic: {Body}", body);
+
+        var response = await _http.PostAsync("v1/messages", content, ct);
+
+        var raw = await response.Content.ReadAsStringAsync(ct);
+        _logger.LogDebug("← Anthropic ({Status}): {Raw}", response.StatusCode, raw);
+
+        response.EnsureSuccessStatusCode();
+
+        return JsonSerializer.Deserialize<ClaudeResponse>(raw, _json)
+               ?? throw new InvalidOperationException("Empty response from Anthropic API.");
     }
 }

@@ -3,13 +3,13 @@ using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Models.OpenAiModel
 {
-    internal class OpenAiChoice
+    public class OpenAiChoice
     {
         [JsonPropertyName("index")]
         public int Index { get; set; }
 
         [JsonPropertyName("message")]
-        public Message? Message { get; set; } = new();
+        public OpenAiMessage? Message { get; set; } = new();
 
         [JsonPropertyName("logprobs")]
         public object? Logprobs { get; set; } = null;

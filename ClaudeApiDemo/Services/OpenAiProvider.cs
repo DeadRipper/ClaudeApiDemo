@@ -1,4 +1,10 @@
-﻿using ClaudeApiDemo.Models;
+﻿using ClaudeApiDemo.LlmManager;
+using ClaudeApiDemo.Models;
+using ClaudeApiDemo.Models.ClaudeModel;
+using ClaudeApiDemo.Models.LlmModel;
+using ClaudeApiDemo.Models.LlmModel.ChatModel;
+using ClaudeApiDemo.Models.LlmModel.ClassifyModel;
+using ClaudeApiDemo.Models.LlmModel.SummarizeModel;
 using ClaudeApiDemo.Models.OpenAiModel;
 using ClaudeApiDemo.Options;
 using Microsoft.Extensions.Options;
@@ -8,7 +14,7 @@ using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Services
 {
-    public class OpenAiProvider
+    public class OpenAiProvider : ILlmProvider
     {
         private readonly ProviderOptions _providerOptions;
         private readonly HttpClient _http;
@@ -33,22 +39,59 @@ namespace ClaudeApiDemo.Services
             _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _providerOptions.ApiKey);
         }
 
-        public async Task<string> GetChatCompletionAsync(string question)
+        public async Task<LlmChatResponse> ChatAsync(LlmChatRequest request, CancellationToken ct)
+        {
+            var completionResponse = await SendAsync(new OpenAiChatCompletionRequest
+            {
+                Messages = new List<OpenAiMessage>
+                {
+                    new OpenAiMessage
+                    {
+                        Role = "user",
+                        Content = request.body
+                    }
+                }
+            }, ct);
+
+            return completionResponse.text is not null ? new LlmChatResponse { Reply = completionResponse.text } : throw new InvalidOperationException("Empty response from OpenAI API.");
+        }
+
+        public Task<LlmResponse> SummarizeAsync(LlmRequest request, CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<LlmResponse> ClassifyAsync(LlmRequest request, CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<LlmSummarizeResponse> SummarizeAsync(LlmSummarizeRequest request, CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<LlmClassifyResponse> ClassifyAsync(LlmClassifyRequest request, CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
+
+        public async Task<OpenAiChatCompletionResponse> SendAsync(OpenAiChatCompletionRequest request, CancellationToken ct)
         {
             OpenAiChatCompletionRequest completionRequest = new()
             {
                 Model = _providerOptions.Model,
-                MaxTokens = 1000,
+                MaxCompletionTokens = 1000,
                 Messages = [
                     new OpenAiMessage()
                     {
                         Role = "user",
-                        Content = question
+                        Content = request.Messages.Select(m => m.Content).FirstOrDefault() ?? string.Empty
                     }]
             };
 
 
-            using var httpReq = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/chat/completions");            
+            using var httpReq = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/chat/completions");
 
             string requestString = JsonSerializer.Serialize(completionRequest);
             httpReq.Content = new StringContent(requestString, Encoding.UTF8, "application/json");
@@ -58,8 +101,7 @@ namespace ClaudeApiDemo.Services
 
             var completionResponse = httpResponse.IsSuccessStatusCode ? JsonSerializer.Deserialize<OpenAiChatCompletionResponse>(await httpResponse.Content.ReadAsStringAsync()) : null;
 
-            return completionResponse.Choices?[0]?.Message?.Content;
-
+            return completionResponse ?? throw new InvalidOperationException("Empty response from OpenAI API.");
         }
     }
 }
