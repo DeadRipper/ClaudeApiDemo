@@ -136,4 +136,17 @@ public class ClaudeProvider : ILlmProvider
         return JsonSerializer.Deserialize<ClaudeResponse>(raw, _json)
                ?? throw new InvalidOperationException("Empty response from Anthropic API.");
     }
+
+    public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken ct)
+    {
+        var cluadeRequest = new ClaudeRequest
+        {
+            MaxTokens = request.max_tokens,
+            System = request.system,
+            Messages = request.message
+                .Select(m => new ClaudeMessage(request.role, request.message))
+                .ToList() ?? new List<ClaudeMessage>(),
+        };
+        return await SendAsync(cluadeRequest, ct);
+    }
 }

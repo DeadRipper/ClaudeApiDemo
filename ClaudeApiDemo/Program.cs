@@ -35,9 +35,9 @@ builder.Services.AddHttpClient<ClaudeProvider>();
 // Register OpenAiProvider with its own HttpClient
 builder.Services.AddHttpClient<OpenAiProvider>();
 
-builder.Services.AddKeyedTransient<ILlmProvider>("Claude",
+builder.Services.AddKeyedTransient<ILlmProvider>("claude",
     (sp, _) => sp.GetRequiredService<ClaudeProvider>());
-builder.Services.AddKeyedTransient<ILlmProvider>("OpenAI",
+builder.Services.AddKeyedTransient<ILlmProvider>("openai",
     (sp, _) => sp.GetRequiredService<OpenAiProvider>());
 
 builder.Services.AddScoped<ILlmProviderResolver, LlmProviderResolver>();

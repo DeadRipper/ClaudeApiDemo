@@ -1,8 +1,9 @@
-﻿using System.Text.Json.Serialization;
+﻿using ClaudeApiDemo.Models.LlmModel;
+using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Models.ClaudeModel
 {
-    internal class ClaudeResponse
+    internal class ClaudeResponse : LlmResponse
     {
         [JsonPropertyName("content")] 
         public List<ClaudeContentBlock> Content { get; set; } = new();

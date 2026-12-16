@@ -56,16 +56,6 @@ namespace ClaudeApiDemo.Services
             return completionResponse.text is not null ? new LlmChatResponse { Reply = completionResponse.text } : throw new InvalidOperationException("Empty response from OpenAI API.");
         }
 
-        public Task<LlmResponse> SummarizeAsync(LlmRequest request, CancellationToken ct)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<LlmResponse> ClassifyAsync(LlmRequest request, CancellationToken ct)
-        {
-            throw new NotImplementedException();
-        }
-
         public Task<LlmSummarizeResponse> SummarizeAsync(LlmSummarizeRequest request, CancellationToken ct)
         {
             throw new NotImplementedException();
@@ -78,22 +68,9 @@ namespace ClaudeApiDemo.Services
 
         public async Task<OpenAiChatCompletionResponse> SendAsync(OpenAiChatCompletionRequest request, CancellationToken ct)
         {
-            OpenAiChatCompletionRequest completionRequest = new()
-            {
-                Model = _providerOptions.Model,
-                MaxCompletionTokens = 1000,
-                Messages = [
-                    new OpenAiMessage()
-                    {
-                        Role = "user",
-                        Content = request.Messages.Select(m => m.Content).FirstOrDefault() ?? string.Empty
-                    }]
-            };
-
-
             using var httpReq = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/chat/completions");
 
-            string requestString = JsonSerializer.Serialize(completionRequest);
+            string requestString = JsonSerializer.Serialize(request);
             httpReq.Content = new StringContent(requestString, Encoding.UTF8, "application/json");
 
             using HttpResponseMessage? httpResponse = await _http.SendAsync(httpReq);
@@ -102,6 +79,22 @@ namespace ClaudeApiDemo.Services
             var completionResponse = httpResponse.IsSuccessStatusCode ? JsonSerializer.Deserialize<OpenAiChatCompletionResponse>(await httpResponse.Content.ReadAsStringAsync()) : null;
 
             return completionResponse ?? throw new InvalidOperationException("Empty response from OpenAI API.");
+        }
+
+        public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken ct)
+        {
+            OpenAiChatCompletionRequest completionRequest = new()
+            {
+                Model = _providerOptions.Model,
+                MaxCompletionTokens = 1000,
+                Messages = [
+                    new OpenAiMessage()
+                    {
+                        Role = "user",
+                        Content = request.message ?? string.Empty
+                    }]
+            };
+            return await SendAsync(completionRequest, ct);
         }
     }
 }
