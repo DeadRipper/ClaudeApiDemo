@@ -20,13 +20,21 @@ namespace ClaudeApiDemo.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Chat([FromBody] LlmRequest request, CancellationToken ct, [FromHeader(Name = "X-LLM-Provider")] string? provider)
         {
-            if (string.IsNullOrWhiteSpace(request.message))
+            if (string.IsNullOrWhiteSpace(request.Message))
                 return BadRequest("At least one message is required.");
 
-            _logger.LogInformation("Chat request: {Count} messages", request.message);
-            var result = await _resolver.Resolve(provider).CompleteAsync(request, ct);
-            return Ok(result);
-            //return Ok();
+            _logger.LogInformation("Chat request: {Count} messages", request.Message);
+
+            try
+            {
+                var result = await _resolver.Resolve(provider).CompleteAsync(request, ct);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error processing chat request");
+                return Problem(detail: "An error occurred while processing the request.");
+            }
         }
 
         [HttpPost("summarize")]

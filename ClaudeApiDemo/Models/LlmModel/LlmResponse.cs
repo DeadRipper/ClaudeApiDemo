@@ -1,11 +1,18 @@
-﻿namespace ClaudeApiDemo.Models.LlmModel
+﻿using System.Text.Json.Serialization;
+
+namespace ClaudeApiDemo.Models.LlmModel
 {
     public class LlmResponse
     {
-        public string text { get; set; } = string.Empty;
-        public int inputtokens { get; set; } = 0;
-        public int outputtokens { get; set; } = 0;
-        public string stopreason { get; set; } = string.Empty;
-        public string provider { get; set; } = string.Empty;
+        [JsonPropertyName("text")]
+        public string Text { get; set; } = string.Empty;
+        [JsonPropertyName("input_tokens")]
+        public int InputTokens { get; set; } = 0;
+        [JsonPropertyName("output_tokens")]
+        public int OutputTokens { get; set; } = 0;
+        [JsonPropertyName("stop_reason")]
+        public string StopReason { get; set; } = string.Empty;
+        [JsonPropertyName("provider")]
+        public string Provider { get; set; } = string.Empty;
     }
 }

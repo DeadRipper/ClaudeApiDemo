@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Models.OpenAiModel
 {
-    public class OpenAiChatCompletionRequest : LlmRequest
+    public class OpenAiChatCompletionRequest
     {
         [JsonPropertyName("model")]
         public string? Model { get; set; } = null;

@@ -1,10 +1,16 @@
-﻿namespace ClaudeApiDemo.Models.LlmModel
+﻿using System.Text.Json.Serialization;
+
+namespace ClaudeApiDemo.Models.LlmModel
 {
     public class LlmRequest
     {
-        public string system { get; set; } = string.Empty;
-        public string message { get; set; } = string.Empty;
-        public int max_tokens { get; set; } = 100;
-        public string role { get; set; } = string.Empty;
+        [JsonPropertyName("system")]
+        public string System { get; set; } = string.Empty;
+        [JsonPropertyName("message")]
+        public string Message { get; set; } = string.Empty;
+        [JsonPropertyName("max_tokens")]
+        public int MaxTokens { get; set; } = 100;
+        [JsonPropertyName("role")]
+        public string Role { get; set; } = string.Empty;
     }
 }

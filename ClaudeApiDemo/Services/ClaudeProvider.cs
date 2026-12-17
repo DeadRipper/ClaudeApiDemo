@@ -120,7 +120,7 @@ public class ClaudeProvider : ILlmProvider
 
     private async Task<ClaudeResponse> SendAsync(ClaudeRequest request, CancellationToken ct = default)
     {
-        request.Model = _providerOptions.Model;
+        request.Model = _providerOptions.Model ?? throw new InvalidOperationException("Empty model");
         var body = JsonSerializer.Serialize(request, _json);
         var content = new StringContent(body, Encoding.UTF8, "application/json");
 
@@ -141,12 +141,14 @@ public class ClaudeProvider : ILlmProvider
     {
         var cluadeRequest = new ClaudeRequest
         {
-            MaxTokens = request.max_tokens,
-            System = request.system,
-            Messages = request.message
-                .Select(m => new ClaudeMessage(request.role, request.message))
-                .ToList() ?? new List<ClaudeMessage>(),
+            MaxTokens = request.MaxTokens,
+            System = request.System,
+            Messages = new List<ClaudeMessage> { new ClaudeMessage(request.Role, request.Message) }
         };
-        return await SendAsync(cluadeRequest, ct);
+        var result = await SendAsync(cluadeRequest, ct);
+        return new LlmResponse
+        {
+            Text = result.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty
+        };
     }
 }

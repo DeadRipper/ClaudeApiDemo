@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Models.ClaudeModel
 {
-    internal class ClaudeRequest : LlmChatRequest
+    internal class ClaudeRequest
     {
         [JsonPropertyName("model")] 
         public string Model { get; set; } = string.Empty;

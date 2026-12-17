@@ -53,7 +53,7 @@ namespace ClaudeApiDemo.Services
                 }
             }, ct);
 
-            return completionResponse.text is not null ? new LlmChatResponse { Reply = completionResponse.text } : throw new InvalidOperationException("Empty response from OpenAI API.");
+            return completionResponse.Choices.FirstOrDefault()?.Message?.Content is not null ? new LlmChatResponse { Reply = completionResponse.Choices.FirstOrDefault()?.Message?.Content ?? throw new InvalidOperationException("Empty response from OpenAI API.") } : throw new InvalidOperationException("Empty response from OpenAI API.");
         }
 
         public Task<LlmSummarizeResponse> SummarizeAsync(LlmSummarizeRequest request, CancellationToken ct)
@@ -85,16 +85,27 @@ namespace ClaudeApiDemo.Services
         {
             OpenAiChatCompletionRequest completionRequest = new()
             {
-                Model = _providerOptions.Model,
+                Model = _providerOptions.Model ?? throw new InvalidOperationException("Empty model"),
                 MaxCompletionTokens = 1000,
-                Messages = [
+                Messages = 
+                [
                     new OpenAiMessage()
                     {
                         Role = "user",
-                        Content = request.message ?? string.Empty
-                    }]
+                        Content = request.Message ?? string.Empty
+                    }
+                ]
             };
-            return await SendAsync(completionRequest, ct);
+            var completionResponse = await SendAsync(completionRequest, ct);
+
+            return new LlmResponse
+            {
+                Text = completionResponse.Choices.FirstOrDefault()?.Message?.Content ?? string.Empty,
+                InputTokens = completionResponse.Usage.PromptTokens,
+                OutputTokens = completionResponse.Usage.CompletionTokens,
+                StopReason = completionResponse.Choices.FirstOrDefault()?.FinishReason ?? string.Empty,
+                Provider = _providerOptions.Model ?? throw new InvalidOperationException("Empty model")
+            };
         }
     }
 }
