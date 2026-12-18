@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ClaudeApiDemo.Helpers.ExceptionHelpers;
 using ClaudeApiDemo.LlmManager;
 using ClaudeApiDemo.Models;
 using ClaudeApiDemo.Models.ClaudeModel;
@@ -135,7 +136,7 @@ public class ClaudeProvider : ILlmProvider
         response.EnsureSuccessStatusCode();
 
         return JsonSerializer.Deserialize<ClaudeResponse>(raw, _json)
-               ?? throw new InvalidOperationException("Empty response from Anthropic API.");
+               ?? throw new IncorrectResponseException("Empty response from Anthropic API.");
     }
 
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken ct)

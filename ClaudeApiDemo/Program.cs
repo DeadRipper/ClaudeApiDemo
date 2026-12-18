@@ -1,4 +1,4 @@
-using ClaudeApiDemo.Helpers;
+using ClaudeApiDemo.Helpers.ExceptionHelpers;
 using ClaudeApiDemo.LlmManager;
 using ClaudeApiDemo.Options;
 using ClaudeApiDemo.Services;

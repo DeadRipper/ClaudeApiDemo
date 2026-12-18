@@ -1,4 +1,5 @@
-﻿using ClaudeApiDemo.LlmManager;
+﻿using ClaudeApiDemo.Helpers.ExceptionHelpers;
+using ClaudeApiDemo.LlmManager;
 using ClaudeApiDemo.Models;
 using ClaudeApiDemo.Models.ClaudeModel;
 using ClaudeApiDemo.Models.LlmModel;
@@ -75,7 +76,7 @@ namespace ClaudeApiDemo.Services
 
             var completionResponse = httpResponse.IsSuccessStatusCode ? JsonSerializer.Deserialize<OpenAiChatCompletionResponse>(await httpResponse.Content.ReadAsStringAsync()) : null;
 
-            return completionResponse ?? throw new InvalidOperationException("Empty response from OpenAI API.");
+            return completionResponse ?? throw new IncorrectResponseException("Empty response from OpenAI API.");
         }
 
         public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken ct)

@@ -1,4 +1,5 @@
-﻿using ClaudeApiDemo.Options;
+﻿using ClaudeApiDemo.Helpers.ExceptionHelpers;
+using ClaudeApiDemo.Options;
 using Microsoft.Extensions.Options;
 using System.Diagnostics.CodeAnalysis;
 
@@ -10,7 +11,8 @@ namespace ClaudeApiDemo.LlmManager
         {
             var name = (string.IsNullOrWhiteSpace(requested) ? options.Value.DefaultProvider : requested)
                        .Trim().ToLowerInvariant();
-            return sp.GetKeyedService<ILlmProvider>(name) ?? throw new InvalidOperationException($"No LLM provider registered for '{name}'.");
+            return sp.GetKeyedService<ILlmProvider>(name) 
+                ?? throw new ResolveException($"No LLM provider registered for '{name}'.");
         }
     }
 }
