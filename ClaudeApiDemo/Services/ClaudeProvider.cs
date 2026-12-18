@@ -147,26 +147,14 @@ public class ClaudeProvider : ILlmProvider
             Messages = new List<ClaudeMessage> { new ClaudeMessage(request.Role, request.Message) }
         };
 
-        ClaudeResponse claudeResponse;
-        try
-        {
-            claudeResponse = await SendAsync(cluadeRequest, ct);
-        }
-        catch(HttpRequestException ex)
-        {
-            _logger.LogError(ex, "Anthropic API request failed");
-            return new LlmResponse
-            {
-                ErrorCode = ex.StatusCode
-            };
-        }
+        var claudeResponse = await SendAsync(cluadeRequest, ct);
 
         return new LlmResponse
         {
-            Text = claudeResponse.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty,
-            InputTokens = claudeResponse.Usage.InputTokens,
-            OutputTokens = claudeResponse.Usage.OutputTokens,
-            StopReason = claudeResponse.StopReason,
+            Text = claudeResponse?.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty,
+            InputTokens = claudeResponse?.Usage.InputTokens ?? 0,
+            OutputTokens = claudeResponse?.Usage.OutputTokens ?? 0,
+            StopReason = claudeResponse?.StopReason ?? string.Empty,
             Provider = responseProvider
         };
     }

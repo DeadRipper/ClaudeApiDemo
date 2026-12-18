@@ -10,7 +10,7 @@ namespace ClaudeApiDemo.LlmManager
         {
             var name = (string.IsNullOrWhiteSpace(requested) ? options.Value.DefaultProvider : requested)
                        .Trim().ToLowerInvariant();
-            return sp.GetKeyedService<ILlmProvider>(name) ?? throw new Exception(name);
+            return sp.GetKeyedService<ILlmProvider>(name) ?? throw new InvalidOperationException($"No LLM provider registered for '{name}'.");
         }
     }
 }

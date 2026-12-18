@@ -94,19 +94,7 @@ namespace ClaudeApiDemo.Services
                 ]
             };
 
-            OpenAiChatCompletionResponse completionResponse;
-            try
-            {
-                completionResponse = await SendAsync(completionRequest, ct);
-            }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogError(ex, "OpenAI API request failed");
-                return new LlmResponse
-                {
-                    ErrorCode = ex.StatusCode
-                };
-            }
+            var completionResponse = await SendAsync(completionRequest, ct);
 
             return new LlmResponse
             {

@@ -26,30 +26,7 @@ namespace ClaudeApiDemo.Controllers
             if (string.IsNullOrWhiteSpace(request.Message))
                 return BadRequest("At least one message is required.");
 
-            ILlmProvider llmProvider;
-
-            try
-            {
-                llmProvider = _resolver.Resolve(provider);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Error resolving LLM provider: {provider}");
-                return Problem(
-                    statusCode: StatusCodes.Status503ServiceUnavailable,
-                    title: "Service Unavailable"
-                );
-            }
-
-            var result = await llmProvider.CompleteAsync(request, ct);
-
-            if (result.ErrorCode.HasValue)
-            {
-                return Problem(
-                    statusCode: (int)result.ErrorCode.Value,
-                    title: "LLM Request Failed"
-                );
-            }
+            var result = await _resolver.Resolve(provider).CompleteAsync(request, ct);
 
             return Ok(result);
         }

@@ -1,3 +1,4 @@
+using ClaudeApiDemo.Helpers;
 using ClaudeApiDemo.LlmManager;
 using ClaudeApiDemo.Options;
 using ClaudeApiDemo.Services;
@@ -42,6 +43,9 @@ builder.Services.AddKeyedTransient<ILlmProvider>("openai",
 
 builder.Services.AddScoped<ILlmProviderResolver, LlmProviderResolver>();
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ExceptionHandler>();
+
 // ── App ───────────────────────────────────────────────────────────────────────
 
 var app = builder.Build();
@@ -55,6 +59,8 @@ if (app.Environment.IsDevelopment())
         c.RoutePrefix = string.Empty; // Swagger UI at root
     });
 }
+
+app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 app.UseAuthorization();
