@@ -25,10 +25,30 @@ namespace ClaudeApiDemo.Controllers
 
             _logger.LogInformation("Chat request: {Count} messages", request.Message);
 
-            var result = await _resolver.Resolve(provider).CompleteAsync(request, ct);
+            ILlmProvider llmProvider;
+
+            try
+            {
+                llmProvider = await _resolver.Resolve(provider);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error resolving LLM provider: {Provider}", provider);
+                return BadRequest(new
+                {
+                    error_text = $"Error resolving LLM provider: {ex.Message}",
+                    model = provider ?? "default"
+                });
+            }
+
+            var result = await llmProvider.CompleteAsync(request, ct);
 
             if (result.ErrorCode != ErrorCodes.None)
-                return BadRequest($"Error occurred: {result.ErrorCode}");
+                return BadRequest(new
+                {
+                    error_text = $"Error occurred: {result.ErrorCode}",
+                    model = result.Provider
+                });
 
             return Ok(result);
         }

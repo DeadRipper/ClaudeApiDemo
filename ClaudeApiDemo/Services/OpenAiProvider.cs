@@ -122,10 +122,6 @@ namespace ClaudeApiDemo.Services
             {
                 return new LlmResponse
                 {
-                    Text = completionResponse.Choices.FirstOrDefault()?.Message?.Content ?? string.Empty,
-                    InputTokens = completionResponse.Usage.PromptTokens,
-                    OutputTokens = completionResponse.Usage.CompletionTokens,
-                    StopReason = completionResponse.Choices.FirstOrDefault()?.FinishReason ?? string.Empty,
                     Provider = _providerName ?? "openai",
                     ErrorCode = ErrorCodes.InternalError
                 };

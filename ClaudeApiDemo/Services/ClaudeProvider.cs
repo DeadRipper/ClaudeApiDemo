@@ -174,10 +174,6 @@ public class ClaudeProvider : ILlmProvider
         {
             return new LlmResponse
             {
-                Text = result.Content.First(b => b.Type == "error").Text,
-                InputTokens = result.Usage.InputTokens,
-                OutputTokens = result.Usage.OutputTokens,
-                StopReason = result.StopReason,
                 Provider = _providerName ?? "claude",
                 ErrorCode = ErrorCodes.InternalError
             };
