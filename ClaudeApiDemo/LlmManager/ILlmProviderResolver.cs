@@ -4,6 +4,6 @@ namespace ClaudeApiDemo.LlmManager
 {
     public interface ILlmProviderResolver
     {
-        Task<ILlmProvider> Resolve(string? requested);
+        ILlmProvider Resolve(string? requested);
     }
 }

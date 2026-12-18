@@ -7,7 +7,9 @@ using ClaudeApiDemo.Models.LlmModel.SummarizeModel;
 using ClaudeApiDemo.Options;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
+using System.Net;
 
 namespace ClaudeApiDemo.Controllers
 {
@@ -16,39 +18,38 @@ namespace ClaudeApiDemo.Controllers
     public class AiController(ILlmProviderResolver _resolver, ILogger<AiController> _logger) : ControllerBase
     {
         [HttpPost("chat")]
-        [ProducesResponseType(typeof(ChatResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(LlmResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
         public async Task<IActionResult> Chat([FromBody] LlmRequest request, CancellationToken ct, [FromHeader(Name = "X-LLM-Provider")] string? provider)
         {
             if (string.IsNullOrWhiteSpace(request.Message))
                 return BadRequest("At least one message is required.");
 
-            _logger.LogInformation("Chat request: {Count} messages", request.Message);
-
             ILlmProvider llmProvider;
 
             try
             {
-                llmProvider = await _resolver.Resolve(provider);
+                llmProvider = _resolver.Resolve(provider);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error resolving LLM provider: {Provider}", provider);
-                return BadRequest(new
-                {
-                    error_text = $"Error resolving LLM provider: {ex.Message}",
-                    model = provider ?? "default"
-                });
+                _logger.LogError(ex, $"Error resolving LLM provider: {provider}");
+                return Problem(
+                    statusCode: StatusCodes.Status503ServiceUnavailable,
+                    title: "Service Unavailable"
+                );
             }
 
             var result = await llmProvider.CompleteAsync(request, ct);
 
-            if (result.ErrorCode != ErrorCodes.None)
-                return BadRequest(new
-                {
-                    error_text = $"Error occurred: {result.ErrorCode}",
-                    model = result.Provider
-                });
+            if (result.ErrorCode.HasValue)
+            {
+                return Problem(
+                    statusCode: (int)result.ErrorCode.Value,
+                    title: "LLM Request Failed"
+                );
+            }
 
             return Ok(result);
         }

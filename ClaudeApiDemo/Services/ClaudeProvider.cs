@@ -24,7 +24,7 @@ public class ClaudeProvider : ILlmProvider
         PropertyNamingPolicy        = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition      = JsonIgnoreCondition.WhenWritingNull,
     };
-    private readonly string? _providerName;
+    private const string responseProvider = "Claude";
 
     public ClaudeProvider(HttpClient http, IOptions<LlmOptions> llmOptions, ILogger<ClaudeProvider> logger)
     {
@@ -34,7 +34,6 @@ public class ClaudeProvider : ILlmProvider
         if (!llmOptions.Value.Providers.TryGetValue("Claude", out var cfg) || string.IsNullOrWhiteSpace(cfg.ApiKey))
             throw new InvalidOperationException("Llm:Providers:Claude:ApiKey is not configured.");
         _providerOptions = cfg;
-        _providerName = llmOptions.Value.DefaultProvider;
 
         _http.BaseAddress = new Uri("https://api.anthropic.com/");
         _http.DefaultRequestHeaders.Add("x-api-key", _providerOptions.ApiKey);
@@ -133,28 +132,7 @@ public class ClaudeProvider : ILlmProvider
         var raw = await response.Content.ReadAsStringAsync(ct);
         _logger.LogDebug("← Anthropic ({Status}): {Raw}", response.StatusCode, raw);
 
-        try
-        {
-            response.EnsureSuccessStatusCode();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Anthropic API request failed with status {Status}: {Raw}", response.StatusCode, raw);
-            return new ClaudeResponse
-            {
-                Content = new List<ClaudeContentBlock>
-                {
-                    new ClaudeContentBlock
-                    {
-                        Type = "error",
-                        Text = $"Anthropic API request failed with status {response.StatusCode}: {raw}"
-                    }
-                },
-                Usage = new ClaudeUsage(),
-                StopReason = "error"
-            };
-        }
-
+        response.EnsureSuccessStatusCode();
 
         return JsonSerializer.Deserialize<ClaudeResponse>(raw, _json)
                ?? throw new InvalidOperationException("Empty response from Anthropic API.");
@@ -168,24 +146,28 @@ public class ClaudeProvider : ILlmProvider
             System = request.System,
             Messages = new List<ClaudeMessage> { new ClaudeMessage(request.Role, request.Message) }
         };
-        var result = await SendAsync(cluadeRequest, ct);
 
-        if (result.Content.Any(b => b.Type == "error"))
+        ClaudeResponse claudeResponse;
+        try
         {
+            claudeResponse = await SendAsync(cluadeRequest, ct);
+        }
+        catch(HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Anthropic API request failed");
             return new LlmResponse
             {
-                Provider = _providerName ?? "claude",
-                ErrorCode = ErrorCodes.InternalError
+                ErrorCode = ex.StatusCode
             };
         }
 
         return new LlmResponse
         {
-            Text = result.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty,
-            InputTokens = result.Usage.InputTokens,
-            OutputTokens = result.Usage.OutputTokens,
-            StopReason = result.StopReason,
-            Provider = _providerName ?? "claude"
+            Text = claudeResponse.Content.FirstOrDefault(b => b.Type == "text")?.Text ?? string.Empty,
+            InputTokens = claudeResponse.Usage.InputTokens,
+            OutputTokens = claudeResponse.Usage.OutputTokens,
+            StopReason = claudeResponse.StopReason,
+            Provider = responseProvider
         };
     }
 }

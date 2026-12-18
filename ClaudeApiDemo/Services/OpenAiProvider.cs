@@ -19,14 +19,13 @@ namespace ClaudeApiDemo.Services
         private readonly ProviderOptions _providerOptions;
         private readonly HttpClient _http;
         private readonly ILogger<OpenAiProvider> _logger;
-        private readonly string? _providerName;
+        private const string responseProvider = "OpenAi";
 
         public OpenAiProvider(HttpClient http, IOptions<LlmOptions> llmOptions, ILogger<OpenAiProvider> logger)
         {
             if (!llmOptions.Value.Providers.TryGetValue("OpenAi", out var cfg) || string.IsNullOrWhiteSpace(cfg.ApiKey))
                 throw new InvalidOperationException("Llm:Providers:OpenAi:ApiKey is not configured.");
             _providerOptions = cfg;
-            _providerName = llmOptions.Value.DefaultProvider;
 
             _http = http;
             _logger = logger;
@@ -72,29 +71,7 @@ namespace ClaudeApiDemo.Services
 
             using HttpResponseMessage? httpResponse = await _http.SendAsync(httpReq);
 
-            try
-            {
-                httpResponse.EnsureSuccessStatusCode();
-            }
-            catch (HttpRequestException ex)
-            {
-                _logger.LogError(ex, "OpenAI API request failed with status {Status}: {Raw}", httpResponse.StatusCode, ex);
-                return new OpenAiChatCompletionResponse
-                {
-                    Choices = new List<OpenAiChoice>
-                    {
-                        new OpenAiChoice
-                        {
-                            Message = new OpenAiMessage
-                            {
-                                Role = "assistant",
-                                Content = $"OpenAI API request failed with status {httpResponse.StatusCode}: {ex}"
-                            },
-                            FinishReason = "error"
-                        }
-                    },
-                };
-            }
+            httpResponse.EnsureSuccessStatusCode();
 
             var completionResponse = httpResponse.IsSuccessStatusCode ? JsonSerializer.Deserialize<OpenAiChatCompletionResponse>(await httpResponse.Content.ReadAsStringAsync()) : null;
 
@@ -116,14 +93,18 @@ namespace ClaudeApiDemo.Services
                     }
                 ]
             };
-            var completionResponse = await SendAsync(completionRequest, ct);
 
-            if (completionResponse.Choices?.FirstOrDefault()?.FinishReason == "error")
+            OpenAiChatCompletionResponse completionResponse;
+            try
             {
+                completionResponse = await SendAsync(completionRequest, ct);
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "OpenAI API request failed");
                 return new LlmResponse
                 {
-                    Provider = _providerName ?? "openai",
-                    ErrorCode = ErrorCodes.InternalError
+                    ErrorCode = ex.StatusCode
                 };
             }
 
@@ -133,7 +114,7 @@ namespace ClaudeApiDemo.Services
                 InputTokens = completionResponse?.Usage?.PromptTokens ?? 0,
                 OutputTokens = completionResponse?.Usage?.CompletionTokens ?? 0,
                 StopReason = completionResponse?.Choices?.FirstOrDefault()?.FinishReason ?? string.Empty,
-                Provider = _providerName ?? "openai"
+                Provider = responseProvider
             };
         }
     }

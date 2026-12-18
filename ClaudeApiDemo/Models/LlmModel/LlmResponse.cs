@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Net;
+using System.Text.Json.Serialization;
 
 namespace ClaudeApiDemo.Models.LlmModel
 {
@@ -15,6 +16,7 @@ namespace ClaudeApiDemo.Models.LlmModel
         [JsonPropertyName("provider")]
         public string Provider { get; set; } = string.Empty;
         [JsonPropertyName("error_code")]
-        public ErrorCodes ErrorCode { get; set; } = ErrorCodes.None;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public HttpStatusCode? ErrorCode { get; set; }
     }
 }
