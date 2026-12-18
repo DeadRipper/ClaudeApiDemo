@@ -44,11 +44,13 @@ builder.Services.AddKeyedTransient<ILlmProvider>("openai",
 builder.Services.AddScoped<ILlmProviderResolver, LlmProviderResolver>();
 
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<ExceptionHandler>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // ── App ───────────────────────────────────────────────────────────────────────
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
@@ -59,8 +61,6 @@ if (app.Environment.IsDevelopment())
         c.RoutePrefix = string.Empty; // Swagger UI at root
     });
 }
-
-app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 app.UseAuthorization();
