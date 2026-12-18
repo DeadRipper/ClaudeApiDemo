@@ -11,6 +11,6 @@ namespace ClaudeApiDemo.Models.LlmModel
         [JsonPropertyName("max_tokens")]
         public int MaxTokens { get; set; } = 100;
         [JsonPropertyName("role")]
-        public string Role { get; set; } = string.Empty;
+        public string Role { get; set; } = "user";
     }
 }

@@ -25,16 +25,12 @@ namespace ClaudeApiDemo.Controllers
 
             _logger.LogInformation("Chat request: {Count} messages", request.Message);
 
-            try
-            {
-                var result = await _resolver.Resolve(provider).CompleteAsync(request, ct);
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error processing chat request");
-                return Problem(detail: "An error occurred while processing the request.");
-            }
+            var result = await _resolver.Resolve(provider).CompleteAsync(request, ct);
+
+            if (result.ErrorCode != ErrorCodes.None)
+                return BadRequest($"Error occurred: {result.ErrorCode}");
+
+            return Ok(result);
         }
 
         [HttpPost("summarize")]

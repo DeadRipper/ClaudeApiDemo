@@ -19,17 +19,14 @@ namespace ClaudeApiDemo.Services
         private readonly ProviderOptions _providerOptions;
         private readonly HttpClient _http;
         private readonly ILogger<OpenAiProvider> _logger;
-        private static readonly JsonSerializerOptions _json = new()
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        };
+        private readonly string? _providerName;
 
         public OpenAiProvider(HttpClient http, IOptions<LlmOptions> llmOptions, ILogger<OpenAiProvider> logger)
         {
             if (!llmOptions.Value.Providers.TryGetValue("OpenAi", out var cfg) || string.IsNullOrWhiteSpace(cfg.ApiKey))
                 throw new InvalidOperationException("Llm:Providers:OpenAi:ApiKey is not configured.");
             _providerOptions = cfg;
+            _providerName = llmOptions.Value.DefaultProvider;
 
             _http = http;
             _logger = logger;
@@ -74,7 +71,30 @@ namespace ClaudeApiDemo.Services
             httpReq.Content = new StringContent(requestString, Encoding.UTF8, "application/json");
 
             using HttpResponseMessage? httpResponse = await _http.SendAsync(httpReq);
-            httpResponse.EnsureSuccessStatusCode();
+
+            try
+            {
+                httpResponse.EnsureSuccessStatusCode();
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "OpenAI API request failed with status {Status}: {Raw}", httpResponse.StatusCode, ex);
+                return new OpenAiChatCompletionResponse
+                {
+                    Choices = new List<OpenAiChoice>
+                    {
+                        new OpenAiChoice
+                        {
+                            Message = new OpenAiMessage
+                            {
+                                Role = "assistant",
+                                Content = $"OpenAI API request failed with status {httpResponse.StatusCode}: {ex}"
+                            },
+                            FinishReason = "error"
+                        }
+                    },
+                };
+            }
 
             var completionResponse = httpResponse.IsSuccessStatusCode ? JsonSerializer.Deserialize<OpenAiChatCompletionResponse>(await httpResponse.Content.ReadAsStringAsync()) : null;
 
@@ -91,20 +111,33 @@ namespace ClaudeApiDemo.Services
                 [
                     new OpenAiMessage()
                     {
-                        Role = "user",
+                        Role = request.Role ?? "user",
                         Content = request.Message ?? string.Empty
                     }
                 ]
             };
             var completionResponse = await SendAsync(completionRequest, ct);
 
+            if (completionResponse.Choices?.FirstOrDefault()?.FinishReason == "error")
+            {
+                return new LlmResponse
+                {
+                    Text = completionResponse.Choices.FirstOrDefault()?.Message?.Content ?? string.Empty,
+                    InputTokens = completionResponse.Usage.PromptTokens,
+                    OutputTokens = completionResponse.Usage.CompletionTokens,
+                    StopReason = completionResponse.Choices.FirstOrDefault()?.FinishReason ?? string.Empty,
+                    Provider = _providerName ?? "openai",
+                    ErrorCode = ErrorCodes.InternalError
+                };
+            }
+
             return new LlmResponse
             {
-                Text = completionResponse.Choices.FirstOrDefault()?.Message?.Content ?? string.Empty,
-                InputTokens = completionResponse.Usage.PromptTokens,
-                OutputTokens = completionResponse.Usage.CompletionTokens,
-                StopReason = completionResponse.Choices.FirstOrDefault()?.FinishReason ?? string.Empty,
-                Provider = _providerOptions.Model ?? throw new InvalidOperationException("Empty model")
+                Text = completionResponse?.Choices?.FirstOrDefault()?.Message?.Content ?? string.Empty,
+                InputTokens = completionResponse?.Usage?.PromptTokens ?? 0,
+                OutputTokens = completionResponse?.Usage?.CompletionTokens ?? 0,
+                StopReason = completionResponse?.Choices?.FirstOrDefault()?.FinishReason ?? string.Empty,
+                Provider = _providerName ?? "openai"
             };
         }
     }

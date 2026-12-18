@@ -14,5 +14,7 @@ namespace ClaudeApiDemo.Models.LlmModel
         public string StopReason { get; set; } = string.Empty;
         [JsonPropertyName("provider")]
         public string Provider { get; set; } = string.Empty;
+        [JsonPropertyName("error_code")]
+        public ErrorCodes ErrorCode { get; set; } = ErrorCodes.None;
     }
 }
