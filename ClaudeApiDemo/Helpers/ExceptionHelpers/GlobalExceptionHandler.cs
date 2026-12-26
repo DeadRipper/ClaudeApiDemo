@@ -26,21 +26,16 @@ namespace ClaudeApiDemo.Helpers.ExceptionHelpers
             };
 
             switch (exception)
-            {
-                case ArgumentNullException:
-                case ArgumentException:
-                case InvalidOperationException:
-                    httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-                    problemDetails.Detail = "Invalid operation";
-                    break;
-                case IncorrectResponseException:
-                    httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-                    problemDetails.Detail = "Incorrect response from LLM API.";
+            {                
+                case LlmProviderNotConfiguredException:
+                    httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                    problemDetails.Detail = "LLM provider not configured.";
                     break;
                 case ResolveException:
                     httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
                     problemDetails.Detail = "Service not found.";
                     break;
+                case IncorrectResponseException:
                 case HttpRequestException:
                 case JsonException:
                     httpContext.Response.StatusCode = StatusCodes.Status502BadGateway;
@@ -52,6 +47,9 @@ namespace ClaudeApiDemo.Helpers.ExceptionHelpers
                     problemDetails.Title = "The request was canceled.";
                     break;
                 default:
+                    httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                    problemDetails.Detail = "An unexpected error occurred.";
+                    problemDetails.Title = "Error";
                     break;
             }
             
