@@ -1,3 +1,6 @@
+using ClaudeApiDemo.Helpers.ExceptionHelpers;
+using ClaudeApiDemo.LlmManager;
+using ClaudeApiDemo.Options;
 using ClaudeApiDemo.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,12 +24,33 @@ builder.Services.AddSwaggerGen(c =>
         c.IncludeXmlComments(xmlPath);
 });
 
-// Register ClaudeService with its own HttpClient
-builder.Services.AddHttpClient<ClaudeService>();
+// Get the LLM options from configuration and register them
+builder.Services.AddOptions<LlmOptions>()
+    .Bind(builder.Configuration.GetSection("Llm"))
+    .Validate(o => o.Providers.Values.All(p => !string.IsNullOrWhiteSpace(p.Model)),
+              "Every Llm provider must have a Model")
+    .ValidateOnStart();
+
+// Register ClaudeProvider with its own HttpClient
+builder.Services.AddHttpClient<ClaudeProvider>();
+// Register OpenAiProvider with its own HttpClient
+builder.Services.AddHttpClient<OpenAiProvider>();
+
+builder.Services.AddKeyedTransient<ILlmProvider>("claude",
+    (sp, _) => sp.GetRequiredService<ClaudeProvider>());
+builder.Services.AddKeyedTransient<ILlmProvider>("openai",
+    (sp, _) => sp.GetRequiredService<OpenAiProvider>());
+
+builder.Services.AddScoped<ILlmProviderResolver, LlmProviderResolver>();
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // ── App ───────────────────────────────────────────────────────────────────────
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
